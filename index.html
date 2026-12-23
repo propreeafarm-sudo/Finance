@@ -1732,8 +1732,23 @@ function SetupPage({ onDone }) {
     </form><//>`;
 }
 function fbError(ex) {
-  const m = { 'auth/invalid-credential': 'อีเมลหรือรหัสผ่านไม่ถูกต้อง', 'auth/wrong-password': 'รหัสผ่านไม่ถูกต้อง', 'auth/user-not-found': 'ไม่พบบัญชีผู้ใช้', 'auth/email-already-in-use': 'อีเมลนี้ถูกใช้แล้ว', 'auth/weak-password': 'รหัสผ่านต้องมีอย่างน้อย 6 ตัวอักษร', 'auth/too-many-requests': 'พยายามเข้าสู่ระบบหลายครั้งเกินไป กรุณารอสักครู่', 'permission-denied': 'ไม่มีสิทธิ์เข้าถึงข้อมูลนี้ (ตรวจสอบ Firestore Rules และสิทธิ์ผู้ใช้)' };
-  return (ex && (m[ex.code] || ex.message)) || String(ex);
+  const m = {
+    'auth/invalid-credential': 'อีเมลหรือรหัสผ่านไม่ถูกต้อง — ถ้ายังไม่เคยสมัคร ให้กด "ขอสิทธิ์เข้าใช้งาน" ด้านล่างก่อน', 'auth/invalid-login-credentials': 'อีเมลหรือรหัสผ่านไม่ถูกต้อง — ถ้ายังไม่เคยสมัคร ให้กด "ขอสิทธิ์เข้าใช้งาน" ด้านล่างก่อน',
+    'auth/wrong-password': 'รหัสผ่านไม่ถูกต้อง', 'auth/user-not-found': 'ไม่พบบัญชีผู้ใช้ — กด "ขอสิทธิ์เข้าใช้งาน" เพื่อสมัครก่อน', 'auth/invalid-email': 'รูปแบบอีเมลไม่ถูกต้อง', 'auth/user-disabled': 'บัญชีนี้ถูกระงับ ติดต่อผู้ดูแลระบบ',
+    'auth/email-already-in-use': 'อีเมลนี้สมัครไว้แล้ว ให้ใช้ปุ่ม "เข้าสู่ระบบ" แทน', 'auth/weak-password': 'รหัสผ่านต้องมีอย่างน้อย 6 ตัวอักษร', 'auth/too-many-requests': 'พยายามเข้าสู่ระบบหลายครั้งเกินไป กรุณารอสักครู่',
+    'auth/configuration-not-found': 'โปรเจกต์ Firebase นี้ยังไม่ได้เปิดใช้ Authentication — ผู้ดูแลต้องเข้า Firebase Console → Authentication → Get started → แท็บ Sign-in method → เปิด Email/Password แล้วลองใหม่',
+    'auth/operation-not-allowed': 'ยังไม่ได้เปิดการเข้าสู่ระบบด้วยอีเมล/รหัสผ่าน — Firebase Console → Authentication → Sign-in method → Email/Password → Enable',
+    'auth/unauthorized-domain': 'เว็บไซต์นี้ยังไม่ได้รับอนุญาต — Firebase Console → Authentication → Settings → Authorized domains → เพิ่มโดเมน ' + location.hostname,
+    'auth/network-request-failed': 'เชื่อมต่อ Firebase ไม่ได้ กรุณาตรวจสอบอินเทอร์เน็ต',
+    'permission-denied': 'ไม่มีสิทธิ์เข้าถึงข้อมูลนี้ — ตรวจว่าได้วาง Firestore Rules จากไฟล์ firestore.rules แล้ว และบัญชีได้รับการกำหนดสิทธิ์แล้ว',
+    'unavailable': 'เชื่อมต่อฐานข้อมูล Firestore ไม่ได้ ตรวจสอบอินเทอร์เน็ต หรือว่าได้สร้าง Firestore Database แล้ว'
+  };
+  if (!ex) return 'เกิดข้อผิดพลาด';
+  const code = ex.code || '', msg = String(ex.message || ex);
+  if (m[code]) return m[code];
+  if (/^auth\/requests-from-referer/.test(code) || /referer/i.test(msg)) return 'API key ของ Firebase ถูกจำกัดเว็บไซต์ที่ใช้ได้ — Google Cloud Console → APIs & Services → Credentials → API key → เพิ่ม ' + location.hostname + '/* ใน Website restrictions';
+  if ((code === 'not-found' || code === 'failed-precondition') && /database|firestore/i.test(msg)) return 'ยังไม่ได้สร้าง Firestore Database ในโปรเจกต์นี้ — Firebase Console → Firestore Database → Create database แล้ววาง Rules จากไฟล์ firestore.rules';
+  return msg.replace(/^Firebase:\s*/, '') + (code ? ' [' + code + ']' : '');
 }
 
 Object.assign(SK, { ui: { html, AppCtx, useApp, Icon, Btn, Card, Stat, Badge, DocBadge, StatusPill, Money, Field, Empty, Modal, ChecksList, CheckCounts, Select, SortTh, Spinner, FilterBar, inputCls, STATUS_ORDER, STATUS_NAME, STATUS_COLOR, CHART, moneyTick, moneyTip, fyOptions, monthOptions, Brand, LoginPage, SetupPage, Dashboard, fbError } });
